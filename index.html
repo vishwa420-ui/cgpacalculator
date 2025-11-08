@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPA & CGPA Calculator</title>
+<style>
+  body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: #fff;
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1, h2 { text-align: center; }
+  .container {
+    background: rgba(255,255,255,0.1);
+    padding: 20px;
+    border-radius: 15px;
+    margin-top: 40px;
+    width: 90%;
+    max-width: 600px;
+    text-align: center;
+    box-shadow: 0 0 10px rgba(255,255,255,0.3);
+  }
+  button {
+    background: #00c6ff;
+    color: white;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    margin: 5px;
+    font-weight: bold;
+  }
+  button:hover { background: #0072ff; }
+  input {
+    padding: 8px;
+    margin: 5px;
+    border-radius: 5px;
+    border: none;
+  }
+  table {
+    width: 100%;
+    margin-top: 10px;
+    border-collapse: collapse;
+    background: rgba(255,255,255,0.15);
+  }
+  th, td {
+    padding: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+  }
+
+  /* 🌈 Neon Quote Box */
+  .quote-box {
+    font-style: italic;
+    font-weight: 600;
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 10px;
+    color: white;
+    box-shadow: 0 0 20px rgba(255,255,255,0.5);
+    animation: fadeIn 1s ease-in-out, pulseGlow 2s infinite alternate;
+    transition: all 0.5s ease;
+  }
+
+  @keyframes fadeIn {
+    from {opacity: 0; transform: translateY(10px);}
+    to {opacity: 1; transform: translateY(0);}
+  }
+
+  @keyframes pulseGlow {
+    0% { box-shadow: 0 0 10px rgba(255,255,255,0.3), 0 0 20px rgba(255,255,255,0.3); }
+    100% { box-shadow: 0 0 25px rgba(255,255,255,0.8), 0 0 45px rgba(255,255,255,0.8); }
+  }
+
+  .hidden { display: none; }
+
+  #vishwa {
+    position: fixed;
+    bottom: 10px;
+    left: 10px;
+    font-weight: bold;
+    font-size: 1.2em;
+    background: linear-gradient(to right, #ff512f, #f09819);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+</style>
+</head>
+<body>
+
+<!-- Home -->
+<div class="container" id="home">
+  <h1>GPA & CGPA Calculator</h1>
+  <button onclick="goTo('namePage','GPA')">🎓 GPA Calculator</button>
+  <button onclick="goTo('namePage','CGPA')">📘 CGPA Calculator</button>
+</div>
+
+<!-- Name Page -->
+<div class="container hidden" id="namePage">
+  <h2>Enter Your Name</h2>
+  <input type="text" id="studentName" placeholder="Enter your name">
+  <br>
+  <button onclick="saveName()">Next ➡</button>
+  <button onclick="goBack('home')">⬅ Back</button>
+</div>
+
+<!-- GPA Page -->
+<div class="container hidden" id="gpaPage">
+  <h2>GPA Calculator</h2>
+  <table id="subjectTable">
+    <tr><th>Subject</th><th>Credit Hours</th><th>grade Points</th><th>Action</th></tr>
+  </table>
+  <button onclick="addSubject()">+ Add Subject</button>
+  <button onclick="removeSubject()">🗑 Remove Last</button>
+  <br><button onclick="calculateGPA()">Calculate GPA</button>
+  <h3 id="gpaResult"></h3>
+  <h4 id="percentResult"></h4>
+  <div id="quoteGPA" class="quote-box hidden"></div>
+  <button onclick="downloadPDF('GPA')">📄 Download PDF</button>
+  <button onclick="goBack('namePage')">⬅ Back</button>
+</div>
+
+<!-- CGPA Page -->
+<div class="container hidden" id="cgpaPage">
+  <h2>CGPA Calculator</h2>
+  <table id="semesterTable">
+    <tr><th>Semester</th><th>GPA</th><th>Action</th></tr>
+  </table>
+  <button onclick="addSemester()">+ Add Semester</button>
+  <br><button onclick="calculateCGPA()">Calculate CGPA</button>
+  <h3 id="cgpaResult"></h3>
+  <div id="quoteCGPA" class="quote-box hidden"></div>
+  <button onclick="downloadPDF('CGPA')">📄 Download PDF</button>
+  <button onclick="goBack('namePage')">⬅ Back</button>
+</div>
+
+<p id="vishwa">VISHWA</p>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+let currentPage = 'home', calcType = '';
+
+function goTo(page,type=''){
+  document.getElementById(currentPage).classList.add('hidden');
+  document.getElementById(page).classList.remove('hidden');
+  currentPage=page; calcType=type;
+}
+function goBack(target){
+  document.getElementById(currentPage).classList.add('hidden');
+  document.getElementById(target).classList.remove('hidden');
+  currentPage=target;
+}
+function saveName(){
+  const name=document.getElementById('studentName').value.trim();
+  if(!name){alert('Enter your name');return;}
+  localStorage.setItem('studentName',name);
+  goTo(calcType==='GPA'?'gpaPage':'cgpaPage');
+}
+
+// 🎨 Random gradient generator
+function randomGradient() {
+  const gradients = [
+    "linear-gradient(135deg, #ff512f, #dd2476)",
+    "linear-gradient(135deg, #43cea2, #185a9d)",
+    "linear-gradient(135deg, #f7971e, #ffd200)",
+    "linear-gradient(135deg, #8e2de2, #4a00e0)",
+    "linear-gradient(135deg, #00b09b, #96c93d)",
+    "linear-gradient(135deg, #fc4a1a, #f7b733)",
+    "linear-gradient(135deg, #16a085, #f4d03f)",
+    "linear-gradient(135deg, #ff6a00, #ee0979)"
+  ];
+  return gradients[Math.floor(Math.random()*gradients.length)];
+}
+
+// GPA Section
+function addSubject(){
+  const table=document.getElementById('subjectTable');
+  const row=table.insertRow(-1);
+  row.innerHTML=`<td><input type="text"></td>
+                 <td><input type="number"></td>
+                 <td><input type="number" step="0.01"></td>
+                 <td><button onclick="this.parentNode.parentNode.remove()">❌</button></td>`;
+}
+function removeSubject(){
+  const table=document.getElementById('subjectTable');
+  if(table.rows.length>1)table.deleteRow(-1);
+}
+function calculateGPA(){
+  let rows=document.querySelectorAll('#subjectTable tr:not(:first-child)');
+  let totalCH=0,totalPts=0;
+  rows.forEach(r=>{
+    let ch=parseFloat(r.cells[1].querySelector('input').value)||0;
+    let cp=parseFloat(r.cells[2].querySelector('input').value)||0;
+    totalCH+=ch; totalPts+=ch*cp;
+  });
+  if(totalCH===0){alert('Please enter valid credit hours');return;}
+  let gpa=(totalPts/totalCH).toFixed(2);
+  let percent=(gpa*9.5).toFixed(2);
+  document.getElementById('gpaResult').innerText=`GPA: ${gpa}`;
+  document.getElementById('percentResult').innerText=`Percentage: ${percent}%`;
+  const quoteBox=document.getElementById('quoteGPA');
+  quoteBox.innerText="“Work hard, stay humble, and success will follow.”";
+  quoteBox.style.background=randomGradient();
+  quoteBox.classList.remove('hidden');
+  localStorage.setItem('GPA',gpa);
+}
+
+// CGPA Section
+function addSemester(){
+  const table=document.getElementById('semesterTable');
+  const row=table.insertRow(-1);
+  row.innerHTML=`<td>Sem ${table.rows.length-1}</td>
+                 <td><input type="number" step="0.01"></td>
+                 <td><button onclick="this.parentNode.parentNode.remove()">❌</button></td>`;
+}
+function removeSemester(){
+  const table=document.getElementById('semesterTable');
+  if(table.rows.length>1)table.deleteRow(-1);
+}
+function calculateCGPA(){
+  let rows=document.querySelectorAll('#semesterTable tr:not(:first-child)');
+  let total=0,count=0;
+  rows.forEach(r=>{
+    let gpa=parseFloat(r.cells[1].querySelector('input').value);
+    if(!isNaN(gpa)){total+=gpa;count++;}
+  });
+  if(count===0){alert('Enter GPA values');return;}
+  let cgpa=(total/count).toFixed();
+  document.getElementById('cgpaResult').innerText=`CGPA: ${cgpa}`;
+  let quote="";
+  if(cgpa>=9.0)quote="“Your performance speaks louder than words.”";
+  else if(cgpa>=8.0)quote="“I learned the value of hard work by working hard.”";
+  else if(cgpa>=7.0)quote="“You can and you're halfway there.”";
+  else if(cgpa>=6.0)quote="“Keep going — you're improving.”";
+  else quote="“I think it's possible for ordinary people to choose to be extraordinary.”";
+  const quoteBox=document.getElementById('quoteCGPA');
+  quoteBox.innerText=quote;
+  quoteBox.style.background=randomGradient();
+  quoteBox.classList.remove('hidden');
+  localStorage.setItem('CGPA',cgpa);
+}
+
+// PDF Generator (no quotes)
+function downloadPDF(type){
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF();
+  const name=localStorage.getItem('studentName')||'Student';
+  let y=20;
+  pdf.setFontSize(16); pdf.text("Academic Report",75,y);
+  y+=10;
+  pdf.setFontSize(12); pdf.text(`Name: ${name}`,15,y);
+  y+=10;
+
+  pdf.setFontSize(12); pdf.setFont("helvetica","bold");
+  if(type==='GPA'){
+    pdf.text("Subject",15,y); pdf.text("Hours",95,y); pdf.text("Points",140,y); y+=6;
+    pdf.setFont("helvetica","normal");
+    let rows=document.querySelectorAll('#subjectTable tr:not(:first-child)');
+    rows.forEach(r=>{
+      let s=r.cells[0].querySelector('input').value||'-';
+      let h=r.cells[1].querySelector('input').value||'-';
+      let p=r.cells[2].querySelector('input').value||'-';
+      pdf.text(s,15,y); pdf.text(String(h),100,y); pdf.text(String(p),145,y); y+=6;
+    });
+    y+=8;
+    pdf.text(document.getElementById('gpaResult').innerText,15,y);
+    y+=6;
+    pdf.text(document.getElementById('percentResult').innerText,15,y);
+  }else{
+    pdf.text("Semester",15,y); pdf.text("GPA",120,y); y+=6;
+    pdf.setFont("helvetica","normal");
+    let rows=document.querySelectorAll('#semesterTable tr:not(:first-child)');
+    rows.forEach(r=>{
+      let sem=r.cells[0].innerText;
+      let g=r.cells[1].querySelector('input').value||'-';
+      pdf.text(sem,15,y); pdf.text(String(g),125,y); y+=6;
+    });
+    y+=8;
+    pdf.text(document.getElementById('cgpaResult').innerText,15,y);
+  }
+  pdf.save(`${name}_${type}_Report.pdf`);
+}
+</script>
+
+<p id="vishwa">VISHWA</p>
+</body>
+</html>
